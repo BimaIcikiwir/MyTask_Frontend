@@ -5,26 +5,12 @@ import {
   updateTask,
   deleteTask,
   getCategories,
-  getUsers, // 🆕 dipakai admin untuk pilih task ini mau dikasih ke user mana
-  // 🔧 getPeriods dihapus dari import — tidak dipakai lagi di halaman ini,
-  // karena backend sekarang sudah kirim task ter-grouping per period_id.
+  getPeriods,
 } from "../../api/api";
+import { tasksChanged } from "../../api/planner";
+import TaskPlanLink from "../../components/TaskPlanLink";
 
-// 🆕 Baca data user yang login dari localStorage (diisi saat login, lihat LoginPage.jsx)
-// Sanctum token TIDAK menyimpan role (beda dengan JWT), jadi role harus dibaca dari sini,
-// bukan dari token-nya sendiri. Pastikan response AuthController@login menyertakan `user.role`.
-const getCurrentUser = () => {
-  try {
-    return JSON.parse(localStorage.getItem("user")) || null;
-  } catch {
-    return null;
-  }
-};
-
-// Backend balikin data ter-group per period_id di response GET /api/tasks:
-// { success, message, data: { "1": [...daily], "2": [...weekly], "3": [...monthly] } }
-// Urutan sudah pasti: 1 = daily, 2 = weekly, 3 = monthly.
-const PERIOD_ID = "2"; // weekly
+const PERIOD_NAME = "weekly";
 
 const URGENCY_OPTIONS = [
   { value: "low", label: "Rendah" },
@@ -57,7 +43,8 @@ const normalizeTask = (t) => ({
   category: t.category?.name ?? "-",
   periodId: t.period_id ?? "",
   period: t.period?.name ?? "",
-  userId: t.user_id ?? "",
+  estimatedMinutes: t.estimated_minutes ?? "",
+  childrenCount: Number(t.children_count ?? 0),
   dueDateRaw: String(t.due_date ?? "").slice(0, 10),
   done: Boolean(t.is_completed),
 });
@@ -176,22 +163,18 @@ function AlertIcon() {
 }
 
 // ==================== MODAL: TAMBAH / EDIT TASK ====================
-// 🆕 tambah userId (khusus admin) & isCompleted
 const emptyForm = {
   nama: "",
   urgency: "medium",
   categoryId: "",
   dueDateRaw: "",
-  userId: "",
+  estimatedMinutes: "",
   isCompleted: false,
 };
 
-// 🆕 props baru: isAdmin, users
 function TaskModal({
   task,
   categories,
-  users,
-  isAdmin,
   saving,
   onClose,
   onSubmit,
@@ -204,7 +187,7 @@ function TaskModal({
           urgency: task.urgency,
           categoryId: task.categoryId,
           dueDateRaw: task.dueDateRaw,
-          userId: task.userId ?? "", // 🆕
+          estimatedMinutes: task.estimatedMinutes,
           isCompleted: task.done, // 🆕
         }
       : emptyForm,
@@ -238,29 +221,6 @@ function TaskModal({
               autoFocus
             />
           </div>
-
-          {/* 🆕 Field ini hanya muncul kalau yang login admin. Member tidak perlu pilih
-              user_id karena backend sudah isi otomatis lewat prepareForValidation. */}
-          {isAdmin && (
-            <div>
-              <label className="mb-1 block text-sm text-slate-500">
-                Ditugaskan untuk
-              </label>
-              <select
-                name="userId"
-                value={form.userId}
-                onChange={handleChange}
-                className={inputClass}
-              >
-                <option value="">Pilih user</option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           <div>
             <label className="mb-1 block text-sm text-slate-500">
@@ -317,6 +277,11 @@ function TaskModal({
             />
           </div>
 
+          <label className="block text-sm text-slate-500">
+            Estimasi menit (opsional)
+            <input className={inputClass} type="number" min="1" max="1440" name="estimatedMinutes" value={form.estimatedMinutes} onChange={handleChange} />
+          </label>
+
           {/* 🆕 Kolom selesai / tidak, langsung dari form create & edit */}
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input
@@ -340,7 +305,7 @@ function TaskModal({
           </button>
           <button
             type="button"
-            disabled={saving || !form.nama || !form.dueDateRaw}
+            disabled={saving || !form.nama.trim() || !form.dueDateRaw || !form.categoryId}
             onClick={() => onSubmit(form)}
             className="rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
           >
@@ -400,7 +365,7 @@ function DeleteModal({ task, deleting, onClose, onConfirm }) {
 export default function TaskMingguan() {
   const [tasksData, setTasks] = useState([]);
   const [categories, setCategories] = useState([]);
-  const [users, setUsers] = useState([]); // 🆕 daftar user, cuma diisi kalau admin
+  const [periodId, setPeriodId] = useState(null);
   const [groupBy, setGroupBy] = useState("mingguan");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -411,61 +376,25 @@ export default function TaskMingguan() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // 🔧 Tidak perlu lagi cari period_id dari daftar periods — tinggal pakai PERIOD_ID di atas.
+  const fetchCategories = () =>
+    getCategories().then((res) => setCategories(res.data.data)).catch(() => setCategories([]));
 
-  // 🆕 Role dibaca dari localStorage (hasil login), BUKAN dari token —
-  // Sanctum token cuma string random, tidak menyimpan data apa pun.
-  const currentUser = getCurrentUser();
-  const isAdmin = currentUser?.role === "admin";
-
-  // 🆕 Daftar user cuma perlu diambil kalau yang login admin (endpoint /api/users memang admin-only)
-  const fetchUsers = async () => {
-    if (!isAdmin) return;
-    try {
-      const res = await getUsers();
-      setUsers(res.data?.data ?? res.data ?? []);
-    } catch {
-      setUsers([]);
-    }
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const res = await getCategories();
-      setCategories(res.data?.data ?? res.data ?? []);
-    } catch {
-      // route categories hanya untuk admin & member; kalau tetap gagal, kosongkan saja
-      setCategories([]);
-    }
-  };
-
-  // 🔧 Disesuaikan dengan response baru: data adalah OBJECT { "1": [...], "2": [...], "3": [...] },
-  // bukan array datar lagi. Kita ambil langsung key PERIOD_ID ("1" = daily).
-  const fetchTasks = async () => {
-    try {
-      setLoading(true);
-      setError("");
-      const res = await getTasks();
-      const grouped = res.data?.data ?? {}; // { "1": [...], "2": [...], "3": [...] }
-      const list = grouped[PERIOD_ID] ?? []; // key "2" = task weekly
-      setTasks(list.map(normalizeTask));
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
+  const fetchTasks = () =>
+    Promise.all([getTasks(), getPeriods()])
+      .then(([res, catalog]) => {
+        const period = catalog.data.data.find((p) => p.name === PERIOD_NAME);
+        setPeriodId(period?.id ?? null);
+        const list = Object.values(res.data.data).flat().filter((t) => t.period?.name === PERIOD_NAME);
+        setError(period ? "" : "Periode ini belum tersedia di katalog MyTask.");
+        setTasks(list.map(normalizeTask));
+      })
+      .catch((err) => setError(getErrorMessage(err)))
+      .finally(() => setLoading(false));
 
   useEffect(() => {
     fetchTasks();
     fetchCategories();
-    fetchUsers(); // 🆕
-    // 🔧 fetchPeriods() dihapus — tidak dipakai lagi
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // 🔧 Tidak perlu filter manual lagi — tasksData dari fetchTasks() sudah pasti
-  // isinya cuma task period weekly, karena sudah diambil dari key PERIOD_ID.
 
   // Kelompokkan task sesuai pilihan groupBy (Hari / Minggu / Bulan tampilan tabel)
   const groups = useMemo(() => {
@@ -489,6 +418,7 @@ export default function TaskMingguan() {
     );
     try {
       await updateTask(task.id, { is_completed: newDone });
+      tasksChanged();
     } catch (err) {
       setTasks((prev) =>
         prev.map((t) => (t.id === task.id ? { ...t, done: task.done } : t)),
@@ -504,18 +434,10 @@ export default function TaskMingguan() {
       level_of_urgency: form.urgency,
       category_id: form.categoryId || null,
       due_date: form.dueDateRaw,
-      // Langsung pakai PERIOD_ID (period weekly) untuk task baru,
-      // atau pertahankan period_id task lama kalau sedang edit.
-      period_id: modal.task ? modal.task.periodId : Number(PERIOD_ID),
+      period_id: modal.task ? modal.task.periodId : periodId,
+      estimated_minutes: form.estimatedMinutes === "" ? null : Number(form.estimatedMinutes),
       is_completed: form.isCompleted, // 🆕 kirim status selesai dari form
     };
-
-    // 🆕 Mode 1 (admin): sertakan user_id kalau admin memilih user tertentu.
-    // Mode 2 (member): user_id TIDAK dikirim sama sekali, biar backend yang isi
-    // otomatis lewat prepareForValidation (sesuai yang sudah kamu urus).
-    if (isAdmin && form.userId) {
-      payload.user_id = form.userId;
-    }
 
     try {
       setSaving(true);
@@ -525,6 +447,8 @@ export default function TaskMingguan() {
         await createTask(payload);
       }
       setModal({ open: false, task: null });
+      tasksChanged();
+      setLoading(true);
       fetchTasks();
     } catch (err) {
       alert(getErrorMessage(err));
@@ -539,6 +463,7 @@ export default function TaskMingguan() {
     try {
       setDeleting(true);
       await deleteTask(deleteTarget.id);
+      tasksChanged();
       setTasks((prev) => prev.filter((t) => t.id !== deleteTarget.id));
       setDeleteTarget(null);
     } catch (err) {
@@ -578,6 +503,7 @@ export default function TaskMingguan() {
 
         <button
           type="button"
+          disabled={!periodId}
           onClick={() => setModal({ open: true, task: null })}
           className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-amber-700 sm:w-auto"
         >
@@ -660,6 +586,7 @@ export default function TaskMingguan() {
                         >
                           {task.nama}
                         </p>
+                        <TaskPlanLink task={task} />
                         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
                           <span
                             className={`rounded-full px-2.5 py-1 text-xs font-medium ${urgencyStyle[task.urgency] ?? ""}`}
@@ -792,6 +719,7 @@ export default function TaskMingguan() {
                           className={`px-4 py-3.5 xl:px-6 font-medium ${task.done ? "text-slate-400 line-through" : "text-slate-800"}`}
                         >
                           {task.nama}
+                          <TaskPlanLink task={task} />
                         </td>
                         <td className="px-4 py-3.5 xl:px-6">
                           <span
@@ -885,8 +813,6 @@ export default function TaskMingguan() {
         <TaskModal
           task={modal.task}
           categories={categories}
-          users={users} // 🆕
-          isAdmin={isAdmin} // 🆕
           saving={saving}
           onClose={() => setModal({ open: false, task: null })}
           onSubmit={handleSubmit}

@@ -1,4 +1,4 @@
-import React from "react";
+import MonthSummary from "./MonthSummary";
 import { NavLink } from "react-router-dom";
 import LogoutButton from "./LogoutButton";
 
@@ -59,6 +59,13 @@ const navItems = [
         />
       </svg>
     ),
+  },
+  {
+    to: "/dashboard/planner", label: "AI Planner", description: "Rencana dan evaluasi",
+    icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5" aria-hidden="true">
+      <path d="m12 3 2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" strokeLinejoin="round" />
+      <path d="M19 16v5m-2.5-2.5h5" strokeLinecap="round" />
+    </svg>,
   },
 ];
 
@@ -153,13 +160,7 @@ function Sidebar({ onNavigate, onClose }) {
       </div>
 
       <div className="flex flex-col gap-4">
-        {/* Ringkasan singkat */}
-        <div className="rounded-xl bg-white/5 px-4 py-4">
-          <p className="text-xs text-slate-400">Tugas selesai bulan ini</p>
-          <p className="mt-1 text-2xl font-bold text-white">
-            18<span className="text-sm font-medium text-slate-500">/24</span>
-          </p>
-        </div>
+        <MonthSummary />
 
         {/* TOMBOL LOGOUT */}
         <LogoutButton />

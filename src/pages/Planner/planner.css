@@ -1,0 +1,56 @@
+.planner { max-width: 62rem; padding: clamp(1rem,3vw,2.25rem); color:#1e293b; }
+.planner-heading h2 { font-size:clamp(1.5rem,3vw,2rem); font-weight:750; letter-spacing:-.035em; }
+.planner-heading p,.plan-box p,.plan-details li { color:#475569; font-size:.9rem; line-height:1.55; }
+.planner-heading p { margin-top:.25rem; }
+.planner-tabs { display:flex; gap:.3rem; border-bottom:1px solid #e7e5e4; margin:1.5rem 0; }
+.planner-tabs button { padding:.7rem .85rem; font-size:.88rem; font-weight:600; border-bottom:3px solid transparent; color:#64748b; }
+.planner-tabs button[aria-pressed=true] { color:#0f172a; border-bottom-color:#d97706; }
+.planner button { cursor:pointer; }
+.planner button:disabled { cursor:default; opacity:.55; }
+.planner :is(a,button,input,select,textarea):focus-visible { outline:2px solid #b45309; outline-offset:3px; }
+.planner-work { display:grid; gap:1rem; }
+.plan-box { background:white; border:1px solid #e7e5e4; border-radius:1rem; padding:clamp(1rem,2.6vw,1.65rem); display:grid; gap:1rem; min-width:0; }
+.plan-box h3 { font-size:1.15rem; font-weight:700; letter-spacing:-.02em; }
+.planner label { display:grid; align-content:start; min-width:0; gap:.4rem; font-size:.83rem; font-weight:600; color:#475569; }
+.planner :is(input,select,textarea) { width:100%; min-width:0; background:white; padding:.58rem .72rem; border:1px solid #cbd5e1; border-radius:.5rem; font:inherit; color:#1e293b; }
+.planner textarea { resize:vertical; }
+.plan-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.plan-buttons,.plan-period { display:flex; align-items:center; flex-wrap:wrap; gap:.7rem; }
+.plan-period { align-items:end; }
+.plan-period label { flex:1 1 8rem; }
+.plan-primary,.plan-secondary,.plan-subtle { border-radius:.55rem; padding:.6rem .95rem; width:fit-content; font-weight:650; font-size:.88rem; }
+.plan-primary { background:#b45309; color:white; }
+.plan-primary:hover { background:#92400e; }
+.plan-secondary { border:1px solid #cbd5e1; color:#334155; background:white; }
+.plan-subtle,.plan-link { color:#854d0e; font-size:.87rem; }
+.plan-link { font-weight:650; width:fit-content; text-underline-offset:.2em; }
+.plan-subtle:hover,.plan-link:hover { text-decoration:underline; }
+.plan-note,.plan-error { border-radius:.65rem; padding:.82rem 1rem; background:#f1f5f9; font-size:.87rem; }
+.plan-error { background:#fff1f2; color:#9f1239; }
+.plan-error button { text-decoration:underline; margin-left:.4rem; }
+.plan-actions,.plan-history { display:grid; gap:.6rem; }
+.plan-actions li,.plan-action { border:1px solid #e2e8f0; padding:1rem; border-radius:.65rem; overflow-wrap:anywhere; }
+.plan-actions li.nested { margin-left:1rem; border-left:3px solid #fbbf24; }
+.plan-action { display:grid; gap:.75rem; margin-bottom:1rem; }
+.plan-kind,.plan-action legend { color:#92400e; font-size:.75rem; font-weight:650; }
+.plan-actions h4,.plan-insights h4 { font-weight:700; }
+.planner small { font-size:.78rem; color:#64748b; }
+.plan-reason { margin-top:.4rem; }
+.plan-details { background:#f8fafc; border-radius:.6rem; padding:.75rem; }
+.plan-details summary { cursor:pointer; font-size:.88rem; font-weight:600; }
+.plan-details p { margin-top:.5rem; }
+.plan-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-block:1px solid #e2e8f0; padding:1rem 0; gap:.5rem; }
+.plan-metrics strong,.plan-metrics span,.plan-history small { display:block; }
+.plan-metrics strong { font-weight:700; font-size:1.55rem; }
+.plan-metrics span { font-size:.8rem; color:#64748b; }
+.plan-bars { display:grid; gap:.6rem; }
+.plan-bars > div { display:grid; grid-template-columns:5rem 1fr 3rem; gap:.65rem; align-items:center; font-size:.88rem; }
+.plan-bars progress { width:100%; height:.5rem; border:0; border-radius:1rem; overflow:hidden; background:#f1f5f9; color:#d97706; }
+.plan-bars progress::-webkit-progress-bar { background:#f1f5f9; }
+.plan-bars progress::-webkit-progress-value { background:#d97706; }
+.plan-bars progress::-moz-progress-bar { background:#d97706; }
+.plan-insights { background:#fffbeb; padding:1rem; border-radius:.6rem; display:grid; gap:.6rem; }
+.plan-insights strong,.plan-history strong { font-size:.88rem; }
+.plan-history-control { border-top:1px solid #e2e8f0; padding-top:.75rem; }
+.plan-history li { padding:.45rem 0; border-bottom:1px solid #f1f5f9; }
+@media(max-width:480px){.planner-tabs {gap:0;} .planner-tabs button {padding:.65rem .45rem;font-size:.8rem;} .plan-fields {grid-template-columns:1fr;} .plan-actions li.nested {margin-left:.5rem;} .planner :is(input,select,textarea){font-size:1rem;} }

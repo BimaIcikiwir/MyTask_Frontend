@@ -1,3 +1,4 @@
+import { removeToken, removeCurrentUser } from "../api/api";
 import { useNavigate } from "react-router-dom";
 
 function DoorIcon() {
@@ -30,7 +31,9 @@ export default function LogoutButton() {
   function handleLogout() {
     const confirmed = window.confirm("Yakin ingin keluar dari akunmu?");
     if (confirmed) {
-      navigate("/login");
+      removeToken();
+      removeCurrentUser();
+      navigate("/login", { replace: true });
     }
   }
 

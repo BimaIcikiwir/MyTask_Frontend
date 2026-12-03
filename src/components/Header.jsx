@@ -1,4 +1,3 @@
-import React from "react";
 import { getCurrentUser } from "../api/api"; // 🆕 ambil data user yang sedang login
 
 // 🆕 Bikin inisial dari nama, contoh: "Dimas Aditya" -> "DA", "Budi" -> "B"
